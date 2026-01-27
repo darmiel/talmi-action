@@ -1,0 +1,22 @@
+name: talmi-action
+description: Interact with a Talmi instance
+author: 'darmiel <hi@d2a.io>'
+
+branding:
+  icon: heart
+  color: red
+
+inputs:
+  name:
+    description: Who to greet
+    required: true
+    default: 'ralf'
+
+outputs:
+  hello:
+    description: Hello Who
+
+runs:
+  using: node24
+  main: dist/main.js
+  post: dist/post.js
