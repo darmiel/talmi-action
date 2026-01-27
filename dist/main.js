@@ -27249,8 +27249,10 @@ var coreExports = requireCore();
 async function run() {
     try {
         coreExports.setOutput('hello', 'world');
-        console.log("Exported output 'hello' with value 'world'");
-        coreExports.saveState('name', 'ralf');
+        coreExports.info("Exported output 'hello' with value 'world'");
+        const greetWho = coreExports.getInput('who', { required: true });
+        coreExports.saveState('name', greetWho);
+        coreExports.info(`Saved state 'name' with value '${greetWho}'`);
     }
     catch (error) {
         // Fail the workflow run if an error occurs

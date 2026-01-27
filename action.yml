@@ -7,14 +7,14 @@ branding:
   color: red
 
 inputs:
-  milliseconds:
-    description: Your input description here
+  name:
+    description: Who to greet
     required: true
-    default: '1000'
+    default: 'ralf'
 
 outputs:
-  time:
-    description: Your output description here
+  hello:
+    description: Hello Who
 
 runs:
   using: node24

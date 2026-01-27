@@ -27249,7 +27249,7 @@ var coreExports = requireCore();
 async function run() {
     try {
         const name = coreExports.getState('name');
-        console.log('cleaned up after', name);
+        coreExports.info(`cleaned up after ${name}`);
     }
     catch (error) {
         if (error instanceof Error)
