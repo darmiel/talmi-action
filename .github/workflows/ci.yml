@@ -57,7 +57,8 @@ jobs:
         id: test-action
         uses: ./
         with:
-          name: daniel
+          server: https://talmi.d2a.io
+          audience: talmi-action-develop
 
       - name: Print Output
         id: output

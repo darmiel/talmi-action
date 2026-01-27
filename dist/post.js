@@ -27498,10 +27498,42 @@ function requireCore () {
 
 var coreExports = requireCore();
 
+const INPUT_SERVER_KEY = 'server';
+const STATE_TOKEN_KEY = 'token';
+const STATE_REVOCATION_TOKEN_KEY = 'revocation_token';
+
 async function run() {
     try {
-        const name = coreExports.getState('name');
-        coreExports.info(`cleaned up after ${name}`);
+        const server = coreExports.getInput(INPUT_SERVER_KEY, { required: true });
+        const originalToken = coreExports.getState(STATE_TOKEN_KEY);
+        const revocationToken = coreExports.getState(STATE_REVOCATION_TOKEN_KEY);
+        if (!revocationToken) {
+            coreExports.info('No revocation token found, skipping cleanup.');
+            return;
+        }
+        coreExports.info(`Requesting ${server} to revoke token...`);
+        const result = await fetch(`${server}/v1/token/revoke`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${revocationToken}`,
+                'X-Original-Token': `Bearer ${originalToken}`
+            }
+        });
+        if (!result.ok) {
+            try {
+                const errorData = (await result.json());
+                const error = errorData.error || 'unknown_error';
+                const correlation = errorData.correlation_id || 'unknown_correlation_id';
+                coreExports.error(`Error revoking token: ${error} (correlation_id: ${correlation})`);
+            }
+            catch {
+                coreExports.error('Failed to parse error response');
+            }
+            coreExports.setFailed(`Failed to revoke token: ${result.status} ${result.statusText}`);
+            return;
+        }
+        const correlationID = result.headers.get('X-Correlation-ID') || 'unknown_correlation_id';
+        coreExports.info(`Token successfully revoked (correlation: ${correlationID}).`);
     }
     catch (error) {
         if (error instanceof Error)
@@ -27509,4 +27541,6 @@ async function run() {
     }
 }
 run();
+
+export { run };
 //# sourceMappingURL=post.js.map

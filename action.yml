@@ -7,14 +7,17 @@ branding:
   color: red
 
 inputs:
-  name:
-    description: Who to greet
+  server:
+    description: Talmi Server Address
     required: true
-    default: 'ralf'
+  audience:
+    description: Audience of the GitHub Actions OIDC Token
+    required: true
+    default: talmi-dev
 
 outputs:
-  hello:
-    description: Hello Who
+  token:
+    description: Minted token issued by Talmi
 
 runs:
   using: node24

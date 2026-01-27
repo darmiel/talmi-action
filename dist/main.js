@@ -27498,19 +27498,66 @@ function requireCore () {
 
 var coreExports = requireCore();
 
+const INPUT_SERVER_KEY = 'server';
+const INPUT_AUDIENCE_KEY = 'audience';
+const OUTPUT_TOKEN_KEY = 'token';
+const STATE_TOKEN_KEY = 'token';
+const STATE_REVOCATION_TOKEN_KEY = 'revocation_token';
+
+// small helper since local-action does not implement OIDC
+async function getIDToken(audience) {
+    if (process.env.ENVIRONMENT === 'development') {
+        // local-action does not implement OIDC, so we return a stub value
+        return process.env.STUB_TOKEN || 'stub-token';
+    }
+    return await coreExports.getIDToken(audience);
+}
 async function run() {
     try {
-        coreExports.setOutput('hello', 'world');
-        coreExports.info("Exported output 'hello' with value 'world'");
-        const greetWho = coreExports.getInput('name', { required: true });
-        coreExports.saveState('name', greetWho);
-        coreExports.info(`Saved state 'name' with value '${greetWho}'`);
+        const server = coreExports.getInput(INPUT_SERVER_KEY, { required: true });
+        const audience = coreExports.getInput(INPUT_AUDIENCE_KEY, { required: true });
+        const token = await getIDToken(audience);
+        coreExports.info(`Acquired ID Token: ${token}`);
+        coreExports.info(`Requesting ${server} to mint token...`);
+        const result = await fetch(`${server}/v1/token/issue`, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+        if (!result.ok) {
+            // the error should still be parsable
+            try {
+                const errorData = (await result.json());
+                const error = errorData.error || 'unknown_error';
+                const correlation = errorData.correlation_id || 'unknown_correlation_id';
+                coreExports.error(`Error fetching token: ${error} (correlation_id: ${correlation})`);
+            }
+            catch {
+                coreExports.error('Failed to parse error response');
+            }
+            coreExports.setFailed(`Failed to fetch token: ${result.status} ${result.statusText}`);
+            return;
+        }
+        const correlationID = result.headers.get('X-Correlation-ID') || 'unknown_correlation_id';
+        const data = (await result.json());
+        coreExports.setOutput(OUTPUT_TOKEN_KEY, data.value);
+        coreExports.saveState(STATE_TOKEN_KEY, data.value);
+        coreExports.setSecret(data.value);
+        if (data.revocation_token) {
+            coreExports.info(`This token supports revocation and will be revoked when the job completes.`);
+            coreExports.saveState(STATE_REVOCATION_TOKEN_KEY, data.revocation_token);
+            coreExports.setSecret(data.revocation_token);
+        }
+        coreExports.info(`Successfully retrieved token (correlation: ${correlationID}), expires at ${data.expires_at}`);
     }
     catch (error) {
-        // Fail the workflow run if an error occurs
-        if (error instanceof Error)
+        if (error instanceof Error) {
             coreExports.setFailed(error.message);
+        }
     }
 }
 run();
+
+export { run };
 //# sourceMappingURL=main.js.map
