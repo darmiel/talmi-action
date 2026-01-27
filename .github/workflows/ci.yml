@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   test-typescript:
@@ -45,7 +46,7 @@ jobs:
         run: npm run ci-test
 
   test-action:
-    name: GitHub Actions Test
+    name: Action Integration Test
     runs-on: ubuntu-latest
 
     steps:
@@ -53,13 +54,21 @@ jobs:
         id: checkout
         uses: actions/checkout@v6
 
-      - name: Test Local Action
+      - name: Retrieve GitHub Token from Talmi
         id: test-action
         uses: ./
         with:
           server: https://talmi.d2a.io
           audience: talmi-action-develop
 
-      - name: Print Output
-        id: output
-        run: echo "${{ steps.test-action.outputs.hello }}"
+      - name: Fetch Private Repository using Minted Token
+        uses: actions/checkout@v6
+        with:
+          # this is a private repository that requires authentication
+          repository: talmi-cloud-poc/private-repository
+          token: ${{ steps.test-action.outputs.token }}
+          path: ./private-repository
+
+      - name: Read File from Private Repository
+        run: |
+          cat ./private-repository/flag.txt
